@@ -142,10 +142,17 @@ function sanitise(filename: string): string {
 
 // ----------------------------------------------------------------- translate
 
+/**
+ * `speakerGender` is not cosmetic. Hindi and Marathi inflect verbs for the
+ * speaker's gender, while English does not — "I got up" is either "मैं उठा" or
+ * "मैं उठी". Without the hint Sarvam picks feminine every time, so half our
+ * senders were being referred to as someone they are not.
+ */
 export async function translate(
   text: string,
   from: Language,
   to: Language,
+  speakerGender: Voice,
   model: TranslateModel = DEFAULT_TRANSLATE_MODEL,
 ): Promise<string> {
   if (from === to) return text;
@@ -160,6 +167,7 @@ export async function translate(
       target_language_code: to,
       model,
       mode,
+      speaker_gender: speakerGender === "male" ? "Male" : "Female",
     });
     out.push(response.translated_text ?? "");
   }

@@ -12,13 +12,16 @@ import path from "node:path";
 import { isLanguage, LANGUAGES, type Language } from "../src/lib/env.js";
 import { speakerFor, synthesize, transcribe, translate } from "../src/services/sarvam.js";
 
-const [inputPath, from, to, durationArg] = process.argv.slice(2);
+const [inputPath, from, to, durationArg, voiceArg] = process.argv.slice(2);
 
 if (!inputPath || !isLanguage(from) || !isLanguage(to)) {
-  console.error("usage: npx tsx scripts/try-pipeline.ts <audio-file> <source-lang> <target-lang> [duration-seconds]");
+  console.error("usage: npx tsx scripts/try-pipeline.ts <audio-file> <source-lang> <target-lang> [duration-seconds] [female|male]");
   console.error(`langs: ${LANGUAGES.join(", ")}`);
   process.exit(1);
 }
+
+// Gendered target languages need this: without it Sarvam always picks feminine.
+const voice = voiceArg === "male" ? "male" : "female";
 
 const audio = await readFile(inputPath);
 const duration = durationArg ? Number(durationArg) : null;
@@ -31,11 +34,11 @@ const sourceText = await transcribe(audio, path.basename(inputPath), from as Lan
 console.log(`\n  ${sourceText}\n`);
 
 console.log(`[2/3] translating ${from} -> ${to}…`);
-const translatedText = await translate(sourceText, from as Language, to as Language);
+const translatedText = await translate(sourceText, from as Language, to as Language, voice);
 console.log(`\n  ${translatedText}\n`);
 
 console.log(`[3/3] synthesizing (${to})…`);
-const speech = await synthesize(translatedText, to as Language, speakerFor("demo"));
+const speech = await synthesize(translatedText, to as Language, speakerFor(voice));
 
 const outputPath = inputPath.replace(/\.[^.]+$/, "") + `.${to}.mp3`;
 await writeFile(outputPath, speech);

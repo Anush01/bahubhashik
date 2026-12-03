@@ -47,7 +47,7 @@ export async function runPipeline(input: PipelineInput): Promise<void> {
     if (!sourceText) throw new Error("Transcription came back empty — was the recording silent?");
     await setStatus(messageId, "translating", { source_text: sourceText });
 
-    const translatedText = await translate(sourceText, sourceLang, targetLang);
+    const translatedText = await translate(sourceText, sourceLang, targetLang, senderVoice);
     if (!translatedText) throw new Error("Translation came back empty");
     await setStatus(messageId, "synthesizing", { translated_text: translatedText });
 
